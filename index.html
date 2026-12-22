@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d4ed8">
+<meta name="robots" content="noindex">
 <meta name="description" content="سنتر برو — إدارة السنتر: حضور وغياب بضغطة، تحصيل الشهريات، ورسالة واتساب جاهزة لولي الأمر.">
 <title>سنتر برو — إدارة السنتر</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -270,9 +271,17 @@ button,.btn,.chip-btn,.slot{min-height:40px}
 .risk-mini-go{color:#c2410c;font-size:22px;font-weight:700}
 .tabbar .tab span{font-size:10px}
 
+/* ===== الخزنة ===== */
+.drawer-mini{display:flex;align-items:center;gap:10px;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0}
+.drawer-mini.open{background:#ecfdf5;border-color:#a7f3d0}
+.drawer-mini .l-main{flex:1;min-width:0}
+.drawer-title{font-size:16px;font-weight:800}
+.drawer-open{background:#ecfdf5;border:1px solid #a7f3d0}
+.drawer-shut{background:#f8fafc}
+
 </style>
 </head>
-<body>
+<body><div style="background:#7c2d12;color:#fff;padding:8px 12px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.5">نسخة تجريبية للعرض فقط — مش نسخة العملاء. المنتج الرسمي على nd-center.pages.dev</div>
 <div class="nd-wa" style="background:#0e6b57;color:#fff;padding:9px 14px;text-align:center;font-size:15px;line-height:1.4"><a href="https://wa.me/201041665487?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" style="color:#fff;text-decoration:none;font-weight:700">كلّمنا على واتساب 01041665487</a></div>
 <div class="app">
   <header class="topbar" id="topbar"></header>
@@ -454,6 +463,7 @@ function load() {
 }
 function migrate() {
   DB.meta = DB.meta || {};
+  if (typeof migrateDrawer === 'function') migrateDrawer();
   DB.meta.v = APP_VER;
   if (!('pin' in DB.meta)) DB.meta.pin = null;
   if (!DB.meta.recovery) DB.meta.recovery = null;
@@ -590,6 +600,7 @@ function render() {
   else if (UI.tab === 'money') v.innerHTML = viewMoney();
   else if (UI.tab === 'groups') v.innerHTML = viewGroups();
   else if (UI.tab === 'risk') v.innerHTML = viewRisk();
+  else if (UI.tab === 'drawer') v.innerHTML = viewDrawer();
   else if (UI.tab === 'campaigns') v.innerHTML = viewCampaigns();
   else v.innerHTML = viewMore();
   window.scrollTo(0, 0);
@@ -934,6 +945,15 @@ function viewStudent() {
 }
 
 /* ---------- التحصيل ---------- */
+function drawerCardHTML() {
+  if (typeof openShift !== 'function') return '';
+  var sh = openShift();
+  if (!sh) return '<div class="card drawer-mini" data-a="nav" data-tab="drawer"><div class="l-main"><div class="l-title">الخزنة مقفولة</div>' +
+    '<div class="l-sub">افتح وردية عشان الكاش اللي بتقبضه يتحسب ويتقفل بالعجز والزيادة</div></div><div class="risk-mini-go">‹</div></div>';
+  var x = shiftTotals(sh);
+  return '<div class="card drawer-mini open" data-a="nav" data-tab="drawer"><div class="l-main"><div class="l-title">الخزنة مفتوحة — ' + esc(staffOf(sh.staffId).name) + '</div>' +
+    '<div class="l-sub">المتوقع في الدرج ' + money(x.expected) + ' · كاش ' + money(x.cash) + '</div></div><div class="risk-mini-go">‹</div></div>';
+}
 function viewMoney() {
   var m = UI.month || monthOf(todayISO());
   var list = DB.students.filter(function (s) { return s.active !== false; });
@@ -941,7 +961,7 @@ function viewMoney() {
   var collected = sum(list, function (s) { return monthPaid(s.id, m); });
   var due = sum(list, function (s) { return dueOf(s, m); });
   var full = list.filter(function (s) { return dueOf(s, m) === 0 && feeOf(s) > 0; }).length;
-  var h = viewWeek();
+  var h = drawerCardHTML() + viewWeek();
   h += '<div class="card"><div class="btn-row">' +
     '<button class="btn sm" data-a="pick-month" data-val="' + shiftMonth(m, -1) + '" type="button">' + esc(monthLabel(shiftMonth(m, -1))) + '</button>' +
     '<button class="btn sm primary" data-a="pick-month" data-val="' + m + '" type="button">' + esc(monthLabel(m)) + '</button>' +
@@ -1005,6 +1025,9 @@ function viewMore() {
     '<div class="kv"><span class="k">الموبايل</span><span class="v mono">' + esc(c.phone || '—') + '</span></div>' +
     '<div class="kv"><span class="k">العنوان</span><span class="v">' + esc(c.address || '—') + '</span></div>' +
     '<div class="btn-row mt12"><button class="btn block" data-a="edit-center" type="button">تعديل البيانات</button></div></div></div>';
+  h += '<div class="sec"><div class="sec-head"><h2>الخزنة والموظفين</h2></div><div class="card">' +
+    '<div class="note mb8">ورديات الخزنة، العجز والزيادة، وكل موظف وفلوسه.</div>' +
+    '<div class="btn-row"><button class="btn block" data-a="nav" data-tab="drawer" type="button">افتح شاشة الخزنة</button></div></div></div>';
   h += '<div class="sec"><div class="sec-head"><h2>القفل والخصوصية</h2></div><div class="card">' +
     (DB.meta && DB.meta.pin
       ? '<div class="note mb8">التطبيق مقفول برقم سري. بيانات الطلبة مش هتتفتح غير بالرقم.</div>' +
@@ -1981,6 +2004,211 @@ document.addEventListener('DOMContentLoaded', function () {
 
 </script>
 <script>
+/* سنتر برو v3 — الخزنة: وردية لكل موظف، المتوقع، المعدود، العجز والزيادة + أصوات التنبيه */
+'use strict';
+
+/* ---------- تهيئة إضافية (من غير أي تغيير في البيانات القديمة) ---------- */
+function migrateDrawer() {
+  DB.staff = DB.staff || [];
+  DB.shifts = DB.shifts || [];
+  DB.meta = DB.meta || {};
+  if (DB.meta.sound == null) DB.meta.sound = true;
+  if (!DB.staff.length) {
+    DB.staff.push({ id: uid('st'), name: (DB.center && DB.center.teacher) || 'المسؤول', phone: (DB.center && DB.center.phone) || '', share: 0, role: 'admin', active: true });
+  }
+}
+
+function staffOf(id) { return DB.staff.find(function (s) { return s.id === id; }) || { name: 'موظف محذوف', share: 0 }; }
+function openShift() { return DB.shifts.find(function (s) { return !s.closedAt; }) || null; }
+function cashOf(p) { return String(p.method || '').indexOf('كاش') === 0; }
+
+function shiftTotals(sh) {
+  var pays = DB.payments.filter(function (p) { return p.shiftId === sh.id; });
+  var cash = sum(pays.filter(cashOf), function (p) { return p.amount; });
+  var other = sum(pays.filter(function (p) { return !cashOf(p); }), function (p) { return p.amount; });
+  return { cash: Math.round(cash * 100) / 100, other: Math.round(other * 100) / 100, count: pays.length, expected: Math.round((num(sh.opening) + cash) * 100) / 100 };
+}
+
+function shiftDiff(sh) {
+  if (!sh.closedAt) return null;
+  return Math.round((num(sh.counted) - num(sh.expected)) * 100) / 100;
+}
+
+function diffLabel(d) {
+  if (d == null) return '<span class="chip">مفتوحة</span>';
+  if (Math.abs(d) < 0.01) return '<span class="chip g">مطابق</span>';
+  if (d > 0) return '<span class="chip y">زيادة ' + money(d) + '</span>';
+  return '<span class="chip r">عجز ' + money(Math.abs(d)) + '</span>';
+}
+
+function viewDrawer() {
+  var t = todayISO();
+  var sh = openShift();
+  var todayShifts = DB.shifts.filter(function (s) { return String(s.openedAt).slice(0, 10) === t || String(s.closedAt || '').slice(0, 10) === t; });
+  var closed = todayShifts.filter(function (s) { return s.closedAt; });
+  var dayCash = 0, dayOther = 0, dayExpected = 0, dayCounted = 0;
+  closed.forEach(function (s) { var x = shiftTotals(s); dayCash += x.cash; dayOther += x.other; dayExpected += num(s.expected); dayCounted += num(s.counted); });
+  var noShift = DB.payments.filter(function (p) { return p.date === t && !p.shiftId; });
+  var noShiftCash = sum(noShift.filter(cashOf), function (p) { return p.amount; });
+
+  var h = '<div class="btn-row mb8"><button class="btn soft sm" data-a="nav" data-tab="money" type="button">‹ التحصيل</button></div>';
+
+  if (sh) {
+    var x = shiftTotals(sh);
+    h += '<div class="card drawer-open"><div class="drawer-title">الخزنة مفتوحة — ' + esc(staffOf(sh.staffId).name) + '</div>' +
+      '<div class="risk-sub">اتفتحت ' + esc(new Date(sh.openedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })) + ' · نقدية افتتاحية ' + money(sh.opening) + '</div>' +
+      '<div class="stat-grid mt12">' +
+      '<div class="stat ok"><div class="k">كاش متحصّل</div><div class="v mono">' + money(x.cash) + '</div></div>' +
+      '<div class="stat"><div class="k">تحويلات</div><div class="v mono">' + money(x.other) + '</div></div>' +
+      '<div class="stat brand"><div class="k">المتوقع في الدرج</div><div class="v mono">' + money(x.expected) + '</div></div>' +
+      '<div class="stat"><div class="k">عدد الدفعات</div><div class="v mono">' + arNum(x.count) + '</div></div>' +
+      '</div>' +
+      '<div class="btn-row mt12"><button class="btn primary block" data-a="shift-close" type="button">تقفيل الوردية</button></div>' +
+      '<div class="btn-row mt8"><button class="btn soft block" data-a="nav" data-tab="money" type="button">تسجيل تحصيل</button></div>' +
+      '</div>';
+  } else {
+    h += '<div class="card drawer-shut"><div class="drawer-title">الخزنة مقفولة</div>' +
+      '<div class="risk-sub">افتح وردية باسم الموظف اللي ماسك الخزنة النهاردة، وابدأ تسجّل التحصيل. آخر اليوم هتقفّلها بالمعدود والفرق يتحسب لوحده.</div>' +
+      '<div class="btn-row mt12"><button class="btn primary block" data-a="shift-open" type="button">افتح وردية</button></div></div>';
+  }
+
+  h += '<div class="sec"><div class="sec-head"><h2>ورديات النهاردة</h2><span class="hint">' + esc(fullDate(t)) + '</span></div>' +
+    (todayShifts.length ? '<div class="card tight">' + todayShifts.map(function (s) {
+      var y = shiftTotals(s), d = shiftDiff(s);
+      return '<div class="list-row" data-a="shift-view" data-id="' + s.id + '">' +
+        '<div class="avatar">' + esc(initials(staffOf(s.staffId).name)) + '</div>' +
+        '<div class="l-main"><div class="l-title">' + esc(staffOf(s.staffId).name) + '</div>' +
+        '<div class="l-sub">كاش ' + money(y.cash) + ' · متوقع ' + money(y.expected) + (s.closedAt ? ' · معدود ' + money(s.counted) : '') + '</div></div>' +
+        '<div class="l-val">' + diffLabel(d) + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">مفيش ورديات النهاردة</div>') + '</div>';
+
+  if (closed.length) {
+    var diffSum = Math.round((dayCounted - dayExpected) * 100) / 100;
+    h += '<div class="sec"><div class="sec-head"><h2>تقفيل اليوم</h2></div><div class="card">' +
+      '<div class="kv"><span class="k">كاش متحصّل</span><span class="v mono">' + money(dayCash) + '</span></div>' +
+      '<div class="kv"><span class="k">تحويلات (فودافون/انستاباي/بنك)</span><span class="v mono">' + money(dayOther) + '</span></div>' +
+      '<div class="kv"><span class="k">المتوقع في الدرج</span><span class="v mono">' + money(dayExpected) + '</span></div>' +
+      '<div class="kv"><span class="k">المعدود</span><span class="v mono">' + money(dayCounted) + '</span></div>' +
+      '<div class="kv"><span class="k">الفرق</span><span class="v mono">' + (Math.abs(diffSum) < 0.01 ? 'مطابق' : (diffSum > 0 ? 'زيادة ' + money(diffSum) : 'عجز ' + money(Math.abs(diffSum)))) + '</span></div>' +
+      (noShiftCash > 0 ? '<div class="demo">فيه ' + money(noShiftCash) + ' كاش اتسجل بره أي وردية النهاردة — مش داخل في حساب الدرج.</div>' : '') +
+      '<div class="btn-row mt12"><button class="btn block" data-a="drawer-print" type="button">اطبع تقفيل اليوم</button>' +
+      '<button class="btn soft block" data-a="drawer-wa" type="button">ابعته للمالك على واتساب</button></div></div></div>';
+  }
+
+  h += '<div class="sec"><div class="sec-head"><h2>الموظفين</h2><span class="hint">' + arNum(DB.staff.filter(function (s) { return s.active !== false; }).length) + '</span></div><div class="card tight">' +
+    DB.staff.map(function (s) {
+      return '<div class="list-row" data-a="staff-edit" data-id="' + s.id + '">' +
+        '<div class="avatar">' + esc(initials(s.name)) + '</div>' +
+        '<div class="l-main"><div class="l-title">' + esc(s.name) + '</div><div class="l-sub">' + esc(s.role === 'teacher' ? 'مدرس' : 'خزنة/سكرتارية') + (s.phone ? ' · ' + esc(s.phone) : '') + '</div></div>' +
+        '<div class="l-val">' + (s.active === false ? '<span class="chip">موقوف</span>' : '') + '</div></div>';
+    }).join('') + '</div><div class="btn-row mt8"><button class="btn block" data-a="staff-edit" type="button">+ موظف جديد</button></div></div>';
+
+  h += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="card"><div class="kv"><span class="k">صوت التنبيه عند التسجيل</span><span class="v">' +
+    (DB.meta.sound ? 'شغال' : 'مقفول') + '</span></div>' +
+    '<div class="btn-row mt8"><button class="btn block" data-a="sound-toggle" type="button">' + (DB.meta.sound ? 'اقفل الصوت' : 'شغّل الصوت') + '</button></div></div></div>';
+  return h;
+}
+
+function shiftOpenSheet() {
+  openSheet(sheetHead('افتح وردية') +
+    '<div class="note mb8">اختار الموظف اللي ماسك الخزنة، واكتب النقدية اللي في الدرج قبل ما تبدأ.</div>' +
+    '<div class="field"><label>الموظف</label><select id="sh-staff">' + DB.staff.filter(function (s) { return s.active !== false; }).map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label>نقدية افتتاحية (ج.م)</label><input id="sh-open" inputmode="decimal" value="0"></div>' +
+    '<div class="btn-row"><button class="btn primary block" data-a="shift-open-save" type="button">افتح الوردية</button></div>');
+}
+
+function shiftCloseSheet() {
+  var sh = openShift();
+  if (!sh) return;
+  var x = shiftTotals(sh);
+  openSheet(sheetHead('تقفيل وردية — ' + staffOf(sh.staffId).name) +
+    '<div class="note mb8">المتوقع في الدرج: <b>' + money(x.expected) + '</b> (نقدية افتتاحية ' + money(sh.opening) + ' + كاش ' + money(x.cash) + '). عدّ الدرج واكتب اللي لقيتُه.</div>' +
+    '<div class="field"><label>المعدود في الدرج (ج.م)</label><input id="sh-count" inputmode="decimal" value="' + x.expected + '"></div>' +
+    '<div id="sh-diff" class="hintline"></div>' +
+    '<div class="field"><label>ملاحظة</label><input id="sh-note" placeholder="اختياري — مثلاً ٢٠ ج فكة ناقصة"></div>' +
+    '<div class="btn-row"><button class="btn primary block" data-a="shift-close-save" type="button">اقفل الوردية</button></div>');
+}
+
+function shiftCalcDiff() {
+  var sh = openShift(), el = $('#sh-count'), out = $('#sh-diff');
+  if (!sh || !el || !out) return;
+  var d = Math.round((num(el.value) - num(shiftTotals(sh).expected)) * 100) / 100;
+  if (Math.abs(d) < 0.01) { out.textContent = 'مطابق — الدرج مظبوط'; out.className = 'hintline'; }
+  else if (d > 0) { out.textContent = 'زيادة ' + money(d) + ' عن المتوقع'; out.className = 'hintline'; }
+  else { out.textContent = 'عجز ' + money(Math.abs(d)) + ' — لازم يتسجل باسم الموظف'; out.className = 'hintline bad'; }
+}
+
+function drawerReportHTML() {
+  var t = todayISO();
+  var list = DB.shifts.filter(function (s) { return String(s.openedAt).slice(0, 10) === t || String(s.closedAt || '').slice(0, 10) === t; });
+  var rows = list.map(function (s) {
+    var x = shiftTotals(s), d = shiftDiff(s);
+    return '<tr><td>' + esc(staffOf(s.staffId).name) + '</td><td>' + money(s.opening) + '</td><td>' + money(x.cash) + '</td><td>' + money(x.other) + '</td>' +
+      '<td>' + money(x.expected) + '</td><td>' + (s.closedAt ? money(s.counted) : '—') + '</td>' +
+      '<td>' + (d == null ? '—' : (Math.abs(d) < 0.01 ? 'مطابق' : (d > 0 ? '+' + money(d) : '-' + money(Math.abs(d))))) + '</td></tr>';
+  }).join('');
+  var tc = 0, te = 0, tcount = 0;
+  list.filter(function (s) { return s.closedAt; }).forEach(function (s) { tc += num(s.counted); te += num(s.expected); tcount++; });
+  var tot = Math.round((tc - te) * 100) / 100;
+  return '<div class="rep"><div class="rep-head"><div><div class="rep-title">' + esc(DB.center.name) + '</div>' +
+    '<div class="rep-sub">' + esc(DB.center.teacher || '') + (DB.center.phone ? ' · ' + esc(DB.center.phone) : '') + '</div></div>' +
+    '<div class="rep-badge">تقفيل خزنة ' + fullDate(t) + '</div></div>' +
+    '<table class="rep-table"><thead><tr><th>الموظف</th><th>افتتاحي</th><th>كاش</th><th>تحويلات</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="7">مفيش ورديات</td></tr>') + '</tbody></table>' +
+    '<div class="rep-foot">إجمالي المعدود: <b>' + money(tc) + '</b> · إجمالي المتوقع: <b>' + money(te) + '</b> · الفرق: <b>' +
+    (Math.abs(tot) < 0.01 ? 'مطابق' : (tot > 0 ? 'زيادة ' + money(tot) : 'عجز ' + money(Math.abs(tot)))) + '</b></div>' +
+    '<div class="rep-sign">توقيع الموظف: .................. · توقيع الإدارة: ..................</div></div>';
+}
+
+function drawerWaText() {
+  var t = todayISO();
+  var list = DB.shifts.filter(function (s) { return String(s.openedAt).slice(0, 10) === t || String(s.closedAt || '').slice(0, 10) === t; });
+  var lines = list.map(function (s) {
+    var x = shiftTotals(s), d = shiftDiff(s);
+    var dd = d == null ? 'مفتوحة' : (Math.abs(d) < 0.01 ? 'مطابق' : (d > 0 ? 'زيادة ' + money(d) : 'عجز ' + money(Math.abs(d))));
+    return '• ' + staffOf(s.staffId).name + ': متوقع ' + money(x.expected) + ' · معدود ' + (s.closedAt ? money(s.counted) : '—') + ' · ' + dd;
+  }).join('\n');
+  return 'تقفيل خزنة ' + (DB.center.name || '') + ' — ' + fullDate(t) + '\n' + (lines || 'مفيش ورديات') + '\n' + (DB.center.teacher || '');
+}
+
+/* ---------- أصوات التنبيه: صوت مختلف لكل حالة ---------- */
+var _ac = null;
+function beep(kind) {
+  if (DB.meta && DB.meta.sound === false) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    _ac = _ac || new AC();
+    if (_ac.state === 'suspended') { try { _ac.resume(); } catch (e) { } }
+    var seq = {
+      present: [[880, 0.06], [1180, 0.07]],
+      absent: [[300, 0.12], [220, 0.14]],
+      late: [[620, 0.09], [520, 0.09]],
+      pay: [[700, 0.06], [1050, 0.06], [1400, 0.09]],
+      warn: [[240, 0.18]]
+    }[kind] || [[800, 0.08]];
+    var t0 = _ac.currentTime;
+    seq.forEach(function (p) {
+      var o = _ac.createOscillator(), g = _ac.createGain();
+      o.type = kind === 'absent' || kind === 'warn' ? 'triangle' : 'sine';
+      o.frequency.value = p[0];
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p[1]);
+      o.connect(g); g.connect(_ac.destination);
+      o.start(t0); o.stop(t0 + p[1] + 0.02);
+      t0 += p[1] + 0.02;
+    });
+  } catch (e) { }
+}
+
+/* رابط مباشر: #drawer */
+document.addEventListener('DOMContentLoaded', function () {
+  if (/^#drawer/.test(location.hash || '')) { UI.tab = 'drawer'; }
+});
+
+</script>
+<script>
 /* سنتر برو v2 — الأفعال: الاستيراد، التصدير، الأزرار، التشغيل */
 
 /* ---------- استيراد CSV ---------- */
@@ -2334,6 +2562,7 @@ function onClick(e) {
       var ex = attOf(id, date);
       if (ex) ex.status = el.dataset.s;
       else DB.attendance.push({ id: uid('at'), studentId: id, date: date, status: el.dataset.s });
+      if (typeof beep === 'function') beep(el.dataset.s);
       save(); render();
       break;
     }
@@ -2392,7 +2621,10 @@ function onClick(e) {
         note: ($('#pay-note').value || '').trim(),
         no: 'P' + String(1001 + DB.payments.length)
       };
+      var _osh = (typeof openShift === 'function') ? openShift() : null;
+      if (_osh) { pay.shiftId = _osh.id; pay.by = staffOf(_osh.staffId).name; }
       DB.payments.push(pay);
+      if (typeof beep === 'function') beep('pay');
       save(); closeSheet(); render();
       toast('اتسجل دفع ' + money(amount));
       receiptSheet(pay.id);
@@ -2503,6 +2735,86 @@ function onClick(e) {
       break;
     }
     case 'camp-csv': campDownload(el.dataset.seg || 'all'); break;
+    /* --- الخزنة --- */
+    case 'shift-open': shiftOpenSheet(); break;
+    case 'shift-open-save': {
+      var stId = $('#sh-staff').value;
+      var opR = numField($('#sh-open'), 'النقدية الافتتاحية', { min: 0, def: 0 });
+      if (!opR.ok) { toast(opR.err, true); break; }
+      DB.shifts.push({ id: uid('sh'), staffId: stId, openedAt: new Date().toISOString(), opening: opR.value, branchId: '' });
+      save(); closeSheet(); UI.tab = 'drawer'; render(); toast('الوردية اتفتحت');
+      break;
+    }
+    case 'shift-close': shiftCloseSheet(); break;
+    case 'shift-close-save': {
+      var sh2 = openShift();
+      if (!sh2) { toast('مفيش وردية مفتوحة', true); break; }
+      var cR = numField($('#sh-count'), 'المعدود', { min: 0 });
+      if (!cR.ok) { toast(cR.err, true); break; }
+      var xt = shiftTotals(sh2);
+      sh2.closedAt = new Date().toISOString();
+      sh2.expected = xt.expected; sh2.counted = cR.value; sh2.cash = xt.cash; sh2.other = xt.other;
+      sh2.note = ($('#sh-note').value || '').trim();
+      sh2.diff = Math.round((cR.value - xt.expected) * 100) / 100;
+      save(); closeSheet(); render();
+      toast(Math.abs(sh2.diff) < 0.01 ? 'الوردية اتقفلت — مطابق' : (sh2.diff > 0 ? 'الوردية اتقفلت — زيادة ' + money(sh2.diff) : 'الوردية اتقفلت — عجز ' + money(Math.abs(sh2.diff))));
+      break;
+    }
+    case 'shift-view': {
+      var sv = DB.shifts.find(function (x) { return x.id === id; });
+      if (!sv) break;
+      var sx = shiftTotals(sv), sd = shiftDiff(sv);
+      openSheet(sheetHead('وردية — ' + staffOf(sv.staffId).name) +
+        '<div class="kv"><span class="k">اتفتحت</span><span class="v mono">' + esc(String(sv.openedAt).slice(11, 16)) + '</span></div>' +
+        '<div class="kv"><span class="k">نقدية افتتاحية</span><span class="v mono">' + money(sv.opening) + '</span></div>' +
+        '<div class="kv"><span class="k">كاش متحصّل</span><span class="v mono">' + money(sx.cash) + '</span></div>' +
+        '<div class="kv"><span class="k">تحويلات</span><span class="v mono">' + money(sx.other) + '</span></div>' +
+        '<div class="kv"><span class="k">المتوقع</span><span class="v mono">' + money(sx.expected) + '</span></div>' +
+        (sv.closedAt ? '<div class="kv"><span class="k">المعدود</span><span class="v mono">' + money(sv.counted) + '</span></div>' +
+          '<div class="kv"><span class="k">الفرق</span><span class="v">' + (Math.abs(sd) < 0.01 ? 'مطابق' : (sd > 0 ? 'زيادة ' + money(sd) : 'عجز ' + money(Math.abs(sd)))) + '</span></div>' +
+          (sv.note ? '<div class="kv"><span class="k">ملاحظة</span><span class="v">' + esc(sv.note) + '</span></div>' : '') : '') +
+        '<div class="btn-row mt12"><button class="btn block" data-a="close-sheet" type="button">إغلاق</button></div>');
+      break;
+    }
+    case 'staff-edit': {
+      var stf = id ? DB.staff.find(function (x) { return x.id === id; }) : null;
+      openSheet(sheetHead(stf ? 'تعديل موظف' : 'موظف جديد') +
+        '<input type="hidden" id="st-id" value="' + (stf ? stf.id : '') + '">' +
+        '<div class="field"><label>الاسم</label><input id="st-name" value="' + esc(stf ? stf.name : '') + '"></div>' +
+        '<div class="field"><label>الموبايل</label><input id="st-phone" inputmode="tel" value="' + esc(stf ? (stf.phone || '') : '') + '"></div>' +
+        '<div class="two"><div class="field"><label>الدور</label><select id="st-role">' +
+        '<option value="admin"' + (stf && stf.role === 'admin' ? ' selected' : '') + '>خزنة/سكرتارية</option>' +
+        '<option value="teacher"' + (stf && stf.role === 'teacher' ? ' selected' : '') + '>مدرس</option></select></div>' +
+        '<div class="field"><label>نسبته % (للمدرس)</label><input id="st-share" inputmode="decimal" value="' + (stf ? num(stf.share) : 0) + '"></div></div>' +
+        '<div class="btn-row"><button class="btn primary block" data-a="staff-save" type="button">حفظ</button>' +
+        '<button class="btn block" data-a="close-sheet" type="button">إلغاء</button></div>' +
+        (stf ? '<div class="btn-row mt8"><button class="btn danger block" data-a="staff-del" data-id="' + stf.id + '" type="button">حذف الموظف</button></div>' : ''));
+      break;
+    }
+    case 'staff-save': {
+      var sn = ($('#st-name').value || '').trim();
+      if (!sn) { toast('اكتب اسم الموظف', true); break; }
+      var sId = $('#st-id').value;
+      var shR = numField($('#st-share'), 'النسبة', { min: 0, def: 0 });
+      var data = { name: sn, phone: ($('#st-phone').value || '').trim(), role: $('#st-role').value, share: shR.ok ? shR.value : 0, active: true };
+      if (sId) Object.assign(staffOf(sId), data);
+      else DB.staff.push(Object.assign({ id: uid('st') }, data));
+      save(); closeSheet(); render(); toast('اتحفظ');
+      break;
+    }
+    case 'staff-del': {
+      if (!confirm('حذف الموظف؟ الورديات القديمة بتفضل باسمه.')) break;
+      DB.staff = DB.staff.filter(function (x) { return x.id !== id; });
+      save(); closeSheet(); render(); break;
+    }
+    case 'drawer-print': printHTML(drawerReportHTML()); break;
+    case 'drawer-wa': {
+      var wl = waLink((DB.center && DB.center.phone) || '', drawerWaText());
+      if (!wl) { toast('سجّل رقم السنتر من «المزيد» الأول', true); break; }
+      window.open(wl, '_blank'); toast('اتفتح واتساب — ابعت تقفيل اليوم');
+      break;
+    }
+    case 'sound-toggle': DB.meta.sound = !DB.meta.sound; save(); render(); if (DB.meta.sound) beep('pay'); break;
     /* --- في خطر --- */
     case 'risk-filter': UI.riskFilter = el.dataset.val || 'all'; render(); break;
     case 'risk-wa': riskWaSheet(id); break;
